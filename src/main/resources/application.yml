@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: clinic-ai
+  datasource:
+    url: jdbc:postgresql://localhost:5432/clinic
+    username: clinic
+    password: clinic
+  jpa:
+    hibernate:
+      ddl-auto: update        # use Flyway/Liquibase migrations in production
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      init:
+        pull-model-strategy: when_missing
+        timeout: 15m
+      chat:
+        options:
+          model: llama3.1          # must support tool calling; use the largest model you can host
+          temperature: 0.0
+      embedding:
+        options:
+          model: nomic-embed-text  # 768 dimensions
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 768            # must match the embedding model
+        distance-type: COSINE_DISTANCE
+        index-type: HNSW
+    chat:
+      memory:
+        repository:
+          jdbc:
+            initialize-schema: always
+
+app:
+  clinic:
+    timezone: UTC                  # set to your clinic's time zone, e.g. Europe/London
+    booking-horizon-days: 60
+    max-active-bookings: 3
+    proposal-ttl-minutes: 5
+    cancellation-window-hours: 2
+    demo-password: change-me       # DEMO ONLY: replace in-memory users with real auth (OIDC/JWT)
+  safety:
+    max-message-length: 1000
+    rate-limit-per-minute: 20
+    chat-retention-hours: 24
+  knowledge:
+    upload-dir: ./data/uploads
+    max-url-bytes: 5000000
+    allowed-hosts:                 # URL ingestion is limited to these hosts (SSRF protection)
+      - www.ncbi.nlm.nih.gov
+      - pmc.ncbi.nlm.nih.gov
